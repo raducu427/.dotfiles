@@ -47,6 +47,7 @@
     pkgs.kdePackages.kdenlive
     pkgs.kdePackages.elisa
     pkgs.kdePackages.xdg-desktop-portal-kde
+    pkgs.kdePackages.dolphin-plugins
 
     pkgs.qalculate-qt
     pkgs.libreoffice-qt-stable
@@ -68,6 +69,46 @@
     pkgs.lsp-plugins
     pkgs.calf
     pkgs.zynaddsubfx
+    pkgs.helm
+    pkgs.adlplug
+    pkgs.dexed
+    pkgs.surge
+    pkgs.padthv1
+    pkgs.sorcer
+    pkgs.synthv1
+    pkgs.x42-avldrums
+    pkgs.drumgizmo
+    pkgs.drumkv1
+    pkgs.samplv1
+    pkgs.zlspectrumequalizer
+    pkgs.wolf-shaper
+    pkgs.dragonfly-reverb
+    pkgs.hybridreverb2
+    pkgs.rubberband
+    pkgs.distrho-ports
+    pkgs.x42-plugins
+    pkgs.openav-artyfx
+    pkgs.caps
+    pkgs.gxplugins-lv2
+    pkgs.infamousplugins
+    pkgs.tap-plugins
+    pkgs.zam-plugins
+    pkgs.guitarix-vst
+    pkgs.guitarix
+    pkgs.gxplugins-lv2
+    pkgs.carla
+    pkgs.neural-amp-modeler-lv2
+    pkgs.proteus
+    pkgs.calf
+    pkgs.kapitonov-plugins-pack
+    pkgs.chow-centaur
+    pkgs.chow-phaser
+    pkgs.tuxguitar
+    pkgs.hydrogen
+    #pkgs.alsa-scarlett-gui
+    #pkgs.yabridge
+    #(pkgs.yabridgectl.override { wine = wineWow64Packages.stable; }) # Explicit 64-bit Wine path
+    #pkgs.wineWow64Packages.stable
 
     pkgs.whatsie
     pkgs.pdf4qt
@@ -168,8 +209,6 @@
     #"/home/${username}/.config/mozilla/firefox/Marius Raducan/search.json.mozlz4".force = lib.mkForce true;
   };
 
-  #home.keyboard.layout = "ro,us";
-
   fonts.fontconfig.enable = true;
 
   imports = [
@@ -195,7 +234,7 @@
           "browser.translation.detectLanguage" = true;
           "browser.translation.ui.show" = true;
           "browser.translations.enable" = true;
-          #"browser.translation.neverForLanguages"
+          "browser.translations.automaticallyPopup" = true;
           "browser.translations.alwaysTranslateLanguages" = "ru,de,zh-Hans,zh-Hant,nl,fr,hi,ar,ja,it,es,pt";
           "sidebar.position_start" = false;
           "sidebar.revamp" = false;
@@ -288,13 +327,23 @@
     };
   };
 
-  /*gtk = {
+  gtk = {
     enable = true;
     theme = {
       name = "Sweet";
       package = pkgs.sweet;
     };
-  };*/
+    gtk3.extraConfig = {
+      Settings = ''
+        gtk-application-prefer-dark-theme=1
+      '';
+    };
+    gtk4.extraConfig = {
+      Settings = ''
+        gtk-application-prefer-dark-theme=1
+      '';
+    };
+  };
 
   xdg = {
     autostart = {

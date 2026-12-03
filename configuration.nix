@@ -18,6 +18,31 @@
   # Use latest kernel.
   boot.kernelPackages = pkgs.linuxPackages_latest;
 
+  # Audio begin
+  boot.kernelParams = [
+    "preempt=full"
+    "usbcore.autosuspend=-1"    # Prevent USB audio interface sleep
+  ];
+
+  services.power-profiles-daemon.enable = false;
+  powerManagement.cpuFreqGovernor = "performance";
+  programs.gamemode.enable = true; # Can elevate priorities for real-time audio applications
+
+  environment.variables = let
+    makePluginPath = format:
+      (pkgs.lib.makeSearchPath format [
+        "$HOME/.nix-profile/lib"
+        "/run/current-system/sw/lib"
+        "/etc/profiles/per-user/$USER/lib"
+      ]) + ":$HOME/.${format}";
+  in {
+    LV2_PATH = makePluginPath "lv2";
+    VST3_PATH = makePluginPath "vst3";
+    CLAP_PATH = makePluginPath "clap";
+  };
+  # Audio end
+
+
   networking.hostName = "nixos"; # Define your hostname.
   networking.wireless.enable = true;  # Enables wireless support via wpa_supplicant.
 
@@ -151,32 +176,78 @@ services.interception-tools = {
     enable = true;
     wireplumber.enable = true;
     alsa.enable = true;
-    alsa.support32Bit = true;
+    alsa.support32Bit = true;  # Required for yabridge/wine VST bridging
     pulse.enable = true;
     # If you want to use JACK applications, uncomment this
-    #jack.enable = true;
+    jack.enable = true;
 
     # use the example session manager (no others are packaged yet so this is enabled by default,
     # no need to redefine it in your config for now)
     #media-session.enable = true;
+
+    # Global low-latency defaults
+    extraConfig.pipewire."92-low-latency" = {
+      "context.properties" = {
+        "default.clock.rate" = 48000;       # Fixed rate avoids resampling latency
+        "default.clock.quantum" = 128;      # ~5 ms latency at 48 kHz
+        "default.clock.min-quantum" = 32;   # Allows top-tier interfaces to achieve ~1.5 ms
+        "default.clock.max-quantum" = 512;
+      };
+    };
+
+    # Disable node suspension and fix crackling on problematic USB interfaces
+    wireplumber.extraConfig."99-disable-suspend" = {
+      "monitor.alsa.rules" = [{
+        matches = [
+          { "node.name" = "~alsa_input.*"; }
+          { "node.name" = "~alsa_output.*"; }
+        ];
+        actions = {
+          update-props = {
+            "session.suspend-timeout-seconds" = 0;
+          };
+        };
+      }];
+    };
   };
 
   services.udev.extraRules = ''
-    # Optical Drive access for K3b
     KERNEL=="sr[0-9]*", GROUP="cdrom", MODE="0660"
   '';
 
-  /*security.pam.services = {
-    sddm.kwallet.enable = true;
-    sddm-autoLogin.kwallet.enable = true;
-    ${username}.kwallet.enable = true;
-  };*/
+  security.pam = {
+    /*services = {
+      sddm.kwallet.enable = true;
+      sddm-autoLogin.kwallet.enable = true;
+      ${username}.kwallet.enable = true;
+    };*/
+    loginLimits = [
+      {
+        domain = "@audio";
+        type = "-";
+        item = "rtprio";
+        value = 98;
+      }
+      {
+        domain = "@audio";
+        type = "-";
+        item = "memlock";
+        value = "unlimited";
+      }
+      {
+        domain = "@audio";
+        type = "-";
+        item = "nice";
+        value = -11;
+      }
+    ];
+  };
 
   # Define a user account. Don't forget to set a password with ‘passwd’.
   users.users."${username}" = {
     isNormalUser = true;
     description = "${username}";
-    extraGroups = [ "networkmanager" "wheel" "cdrom" ];
+    extraGroups = [ "networkmanager" "wheel" "cdrom" "audio" ];
     packages = with pkgs; [
       interception-tools
       interception-tools-plugins.caps2esc
@@ -266,9 +337,16 @@ services.interception-tools = {
     ssh-to-age
     kdePackages.plasma-login-manager
     kdePackages.k3b
+    (kdePackages.spectacle.override {
+      tesseractLanguages = [ "fra" "eng" "deu" "spa" "ron" ];
+    })
+    tesseract
     sddm-astronaut
     sound-theme-freedesktop
-    pavucontrol
+    qpwgraph            # Visual patchbay for PipeWire (v1.0.4+)
+    pwvucontrol         # Modern native PipeWire volume control (v0.5.3+)
+    pavucontrol         # Fallback for Pro Audio profile selection
+    #easyeffects         # System-wide real-time EQ and effects
     alsa-utils
     util-linux
     usbutils
@@ -278,6 +356,8 @@ services.interception-tools = {
     cyme
     lshw
     lshw-gui
+    exfatprogs
+    #ladybird
   ];
 
   nixpkgs.overlays = [
@@ -297,6 +377,8 @@ services.interception-tools = {
       });
     })
   ];
+
+  nixpkgs.config.allowUnfree = true;
 
   # Some programs need SUID wrappers, can be configured further or are
   # started in user sessions.
