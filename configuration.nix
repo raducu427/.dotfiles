@@ -15,6 +15,14 @@
   boot.loader.grub.device = "/dev/sda";
   boot.loader.grub.useOSProber = true;
 
+  boot.loader.grub.extraEntries = ''
+    menuentry "Ventoy" {
+      insmod chain
+      search --no-floppy --file --set=root 1B43-8741
+      chainloader /EFI/BOOT/BOOTX64.EFI
+    }
+  '';
+
   # Use latest kernel.
   boot.kernelPackages = pkgs.linuxPackages_latest;
 
@@ -114,7 +122,7 @@
   # You can disable this if you're only using the Wayland session.
   services.xserver.enable = true;
 
-  services.libinput.mouse.accelProfile = "flat";
+  #services.libinput.mouse.accelProfile = "flat";
 
   services.davfs2.enable = true;
 
@@ -298,6 +306,8 @@ services.interception-tools = {
   # Install firefox.
   programs.firefox.enable = true;
 
+  programs.ladybird.enable = true;
+
   programs.git.enable = true;
 
   programs.partition-manager.enable = true;
@@ -357,7 +367,7 @@ services.interception-tools = {
     lshw
     lshw-gui
     exfatprogs
-    #ladybird
+    ladybird
   ];
 
   nixpkgs.overlays = [

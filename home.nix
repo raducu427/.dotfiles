@@ -105,6 +105,12 @@
     pkgs.chow-phaser
     pkgs.tuxguitar
     pkgs.hydrogen
+    pkgs.kr106
+    pkgs.jc303
+    pkgs.libmt32emu
+    pkgs.ob-xf
+    pkgs.newlab-plugins
+    #pkgs.ratatouille-lv2
     #pkgs.alsa-scarlett-gui
     #pkgs.yabridge
     #(pkgs.yabridgectl.override { wine = wineWow64Packages.stable; }) # Explicit 64-bit Wine path

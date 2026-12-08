@@ -33,8 +33,8 @@
         specialArgs = { inherit username; };
         modules = [
           ./configuration.nix
-          #inputs.stylix.nixosModules.stylix
           inputs.sops-nix.nixosModules.sops
+          #inputs.stylix.nixosModules.stylix
         ];
       };
     };
